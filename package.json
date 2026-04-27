@@ -1,0 +1,39 @@
+{
+  "name": "ar-browser",
+  "productName": "AR Browser",
+  "description": "Web'de gezin",
+  "main": "./main.js",
+  "version": "1.0.0",
+  "author": "lattesiber",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.17"
+  },
+  "devDependencies": {
+    "electron": "40.1.0",
+    "electron-builder": "^24.13.3",
+    "app-builder-bin": "^4.0.0"
+  },
+  "build": {
+    "appId": "com.arb.arbrowser",
+    "win": {
+      "target": "portable",
+      "compression": "maximum",
+      "icon": "ar.ico"
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "renderer.js",
+      "index.html",
+      "preload.js",
+      "package.json",
+      "ar.ico"
+    ]
+  }
+}

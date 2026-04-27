@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline';">
+    <title>AR Browser</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #121212; color: white; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+
+        /* Başlık Çubuğu */
+        #titlebar { background: #1a1a1a; height: 35px; display: flex; justify-content: space-between; align-items: center; -webkit-app-region: drag; border-bottom: 1px solid #333; }
+        .title { padding-left: 15px; font-size: 12px; color: cyan; font-weight: bold; letter-spacing: 1px; }
+        .win-controls { display: flex; -webkit-app-region: no-drag; height: 100%; }
+        .win-btn { width: 45px; height: 100%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; }
+        .win-btn:hover { background: #333; }
+        #close-btn:hover { background: #e81123; }
+        .win-btn svg { width: 12px; height: 12px; fill: white; }
+
+        /* Sekme Çubuğu */
+        #tab-bar { background: #1a1a1a; display: flex; align-items: flex-end; padding: 0 10px; gap: 5px; height: 35px; border-bottom: 1px solid #333; }
+        #tab-container { display: flex; gap: 5px; overflow-x: auto; -webkit-app-region: no-drag; }
+        .tab { background: #252525; color: #aaa; padding: 6px 12px; border-radius: 6px 6px 0 0; font-size: 11px; min-width: 130px; max-width: 180px; cursor: pointer; border: 1px solid #333; border-bottom: none; display: flex; justify-content: space-between; align-items: center; }
+        .tab.active { background: #333; color: cyan; border-color: #444; }
+        .close-tab { margin-left: 8px; opacity: 0.5; font-size: 14px; cursor: pointer; font-style: normal; }
+        .close-tab:hover { color: #ff5f56; opacity: 1; }
+        #add-tab { background: none; border: none; color: white; cursor: pointer; padding: 0 10px; font-size: 20px; -webkit-app-region: no-drag; }
+
+        /* Navigasyon Çubuğu */
+        #navbar { background: #252525; height: 45px; display: flex; align-items: center; padding: 0 10px; gap: 8px; border-bottom: 1px solid #444; -webkit-app-region: no-drag; }
+        .nav-btn { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: none; transition: 0.2s; }
+        .nav-btn:hover { background: #3d3d3d; }
+        .nav-btn svg { width: 14px; height: 14px; fill: #bbb; }
+        #url-bar { flex: 1; height: 30px; background: #333; border: 1px solid #555; border-radius: 15px; color: white; padding: 0 15px; outline: none; font-size: 13px; }
+        #url-bar:focus { border-color: cyan; }
+
+        /* İçerik Alanı */
+        #content { flex: 1; position: relative; background: #fff; }
+        webview { width: 100%; height: 100%; display: none; }
+        webview.active { display: flex; }
+
+        /* Modallar */
+        .modal { display: none; position: fixed; top: 120px; right: 20px; width: 320px; background: #1a1a1a; border: 1px solid cyan; padding: 15px; border-radius: 8px; z-index: 9999; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+        .modal h3 { color: cyan; font-size: 14px; margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 8px; }
+        .list-box { background: #121212; border: 1px solid #333; max-height: 250px; overflow-y: auto; margin-bottom: 10px; padding: 5px; border-radius: 4px; }
+        .action-btn { background: #333; color: white; border: 1px solid #555; padding: 8px; cursor: pointer; width: 100%; border-radius: 4px; font-size: 12px; transition: 0.2s; margin-top:5px; }
+        .action-btn:hover { border-color: cyan; background: #444; }
+        
+        .dl-item { background: #252525; padding: 8px; border-radius: 4px; margin-bottom: 8px; font-size: 11px; border-left: 3px solid cyan; }
+        .progress-bg { background: #444; height: 5px; margin: 6px 0; border-radius: 3px; }
+        .progress-fill { background: cyan; height: 100%; width: 0%; transition: 0.2s; }
+        
+        /* Hata Banner'ı */
+        #error-banner { display: none; background: #e81123; color: white; padding: 10px; text-align: center; font-size: 12px; font-weight: bold; z-index: 10000; position: absolute; width: 100%; top: 35px; }
+    </style>
+</head>
+<body>
+
+<div id="error-banner"></div>
+
+<div id="titlebar">
+    <div class="title">AR BROWSER</div>
+    <div class="win-controls">
+        <div class="win-btn" id="min-btn"><svg viewBox="0 0 10 1"><path d="M0 0h10v1H0z"/></svg></div>
+        <div class="win-btn" id="max-btn"><svg viewBox="0 0 10 10"><path d="M0 0v10h10V0H0zm9 9H1V1h8v8z"/></svg></div>
+        <div class="win-btn" id="close-btn"><svg viewBox="0 0 10 10"><path d="M10 1L9 0 5 4 1 0 0 1l4 4-4 4 1 1 4-4 4 4 1-1-4-4z"/></svg></div>
+    </div>
+</div>
+
+<div id="tab-bar">
+    <div id="tab-container"></div>
+    <button id="add-tab">+</button>
+</div>
+
+<div id="navbar">
+    <button class="nav-btn" id="back-btn"><svg viewBox="0 0 16 16"><path d="M11 1l1 1-6 6 6 6-1 1-7-7z"/></svg></button>
+    <button class="nav-btn" id="forward-btn"><svg viewBox="0 0 16 16"><path d="M5 1L4 2l6 6-6 6 1 1 7-7z"/></svg></button>
+    <button class="nav-btn" id="reload-btn"><svg viewBox="0 0 16 16"><path d="M13.6 2.3C12.2.9 10.2 0 8 0 3.6 0 0 3.6 0 8s3.6 8 8 8c3.7 0 6.8-2.5 7.7-6h-2.1c-.8 2.3-3 4-5.6 4-3.3 0-6-2.7-6-6s2.7-6 6-6c1.7 0 3.1.7 4.2 1.8L10 8h6V2l-2.4.3z"/></svg></button>
+    
+    <input type="text" id="url-bar" placeholder="Arama yapın veya URL girin...">
+    
+    <button class="nav-btn" id="dl-btn" title="İndirmeler"><svg viewBox="0 0 16 16"><path d="M8 12l-4-4h2.5V3h3v5H12l-4 4zM2 13h12v1H2v-1z"/></svg></button>
+    <button class="nav-btn" id="settings-btn" title="Ayarlar"><svg viewBox="0 0 16 16"><path d="M8 0a8 8 0 100 16A8 8 0 008 0zm0 14a6 6 0 110-12 6 6 0 010 12zM8 4a1 1 0 100 2 1 1 0 000-2zm0 3a1 1 0 100 2 1 1 0 000-2zm0 3a1 1 0 100 2 1 1 0 000-2z"/></svg></button>
+</div>
+
+<div id="content"></div>
+
+<div id="download-modal" class="modal">
+    <h3>İndirmeler</h3>
+    <div id="dl-list-container" class="list-box"></div>
+    <button class="action-btn" id="close-dl-modal">Kapat</button>
+</div>
+
+<div id="settings-modal" class="modal">
+    <h3>Geçmiş ve Ayarlar</h3>
+    <div id="hist-container" class="list-box"></div>
+    <button class="action-btn" id="clear-btn">Geçmişi Temizle</button>
+    <button class="action-btn" id="close-settings-modal">Kapat</button>
+</div>
+
+<script src="renderer.js"></script>
+</body>
+</html>
